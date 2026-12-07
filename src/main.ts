@@ -1,11 +1,11 @@
 import 'dotenv/config';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
-import ApplicationEnv from './config/env';
-import * as Database from './infra/database';
-import { ExceptionsFilter } from './infra/shared/helpers/exceptions-filter.helper';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppModule } from './app.module.js';
+import ApplicationEnv from './config/env.js';
+import * as Database from './infra/database/index.js';
+import { ExceptionsFilter } from './infra/shared/helpers/exceptions-filter.helper.js';
 
 async function bootstrap() {
   await Database.connect();
@@ -16,9 +16,10 @@ async function bootstrap() {
   if (ApplicationEnv.AppEnv !== 'production') {
     const config = new DocumentBuilder()
       .setVersion('1.0')
-      .setTitle('Api do UCam - V2')
+      .setTitle('Api Gatekeeper')
       .addBearerAuth()
-      .setDescription('API V2 do UCam')
+      .addBasicAuth({ type: 'http', scheme: 'basic' }, 'client')
+      .setDescription('API Oauth Gatekeeper')
       .build();
     const documentFactory = () => SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api', app, documentFactory);

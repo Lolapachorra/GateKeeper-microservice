@@ -1,10 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { OAuthModule } from './web/modules/oauth/oauth.module.js';
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [OAuthModule],
+  controllers: [],
+  providers: [],
 })
 export class AppModule {}

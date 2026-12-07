@@ -1,37 +1,32 @@
-import { Type } from '@nestjs/common';
+import { applyDecorators, type Type } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 
-type ApiResponseSchema = string | Function | Type<unknown> | [Function];
+type ApiResponseType = Type<unknown> | [Type<unknown>];
 
-export const ApiOperationAndResponse = (
-  summary: string,
-  status: number,
-  description: string,
-  type?: ApiResponseSchema,
-  errorResponses: {
-    status: number;
-    description: string;
-    type?: ApiResponseSchema;
-  }[] = [],
-) => {
-  return (target: any, key: string, descriptor: PropertyDescriptor) => {
-    ApiOperation({ summary })(target, key, descriptor);
-
-    if (type) {
-      ApiResponse({ status, description, type })(target, key, descriptor);
-    } else {
-      ApiResponse({ status, description })(target, key, descriptor);
-    }
-
-    errorResponses.forEach((error) => {
-      const errorResponseOptions: any = {
-        status: error.status,
-        description: error.description,
-      };
-      if (error.type || type) {
-        errorResponseOptions.type = error.type || type;
-      }
-      ApiResponse(errorResponseOptions)(target, key, descriptor);
-    });
-  };
+type ApiResponseOptions = {
+  status: number;
+  description: string;
+  type?: ApiResponseType;
 };
+
+type ApiOperationAndResponseOptions = {
+  summary: string;
+  /** Defaults to 200. */
+  status?: number;
+  description: string;
+  type?: ApiResponseType;
+  errorResponses?: ApiResponseOptions[];
+};
+
+export const ApiOperationAndResponse = ({
+  summary,
+  status = 200,
+  description,
+  type,
+  errorResponses = [],
+}: ApiOperationAndResponseOptions) =>
+  applyDecorators(
+    ApiOperation({ summary }),
+    ApiResponse({ status, description, type }),
+    ...errorResponses.map((error) => ApiResponse(error)),
+  );

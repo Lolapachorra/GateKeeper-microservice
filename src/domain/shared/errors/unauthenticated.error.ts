@@ -1,4 +1,4 @@
-import { AppError } from './app.error';
+import { AppError } from './app.error.js';
 
 export class UnauthenticatedError extends AppError {
   constructor(message = 'Unauthorized.') {

@@ -55,6 +55,7 @@ const isPayload = (value: unknown): value is ReceivedPayload => {
   const c = value as Record<string, unknown>;
   return (
     (c.roles === undefined || isStringArray(c.roles)) &&
+    (c.sid === undefined || typeof c.sid === 'string') &&
     typeof c.iss === 'string' &&
     typeof c.sub === 'string' &&
     typeof c.client_id === 'string' &&

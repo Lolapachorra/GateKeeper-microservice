@@ -27,7 +27,7 @@ export type OAuthUser =
   | {
       kind: 'user';
       id: number;
-      refreshFamily?: { familyId: string; expiresAt: Date };
+      family?: { familyId: string; expiresAt?: Date };
     }
   | { kind: 'client'; id: string };
 
@@ -46,6 +46,8 @@ const clientRef = (clientId: string): Client => ({ id: clientId, grants: [] });
  * - Presenting an already-used authorization code revokes the tokens it was
  *   exchanged for (RFC 6749 section 4.1.2).
  * - Codes and refresh tokens of deleted users are rejected.
+ * - User access tokens carry their refresh family as `sid`: revoking the
+ *   family revokes them too (RFC 7009 section 2.1).
  */
 @Injectable()
 export class OAuth2Model
@@ -121,6 +123,7 @@ export class OAuth2Model
         clientId: client.id,
         scope: scope ?? [],
         roles,
+        sessionId: owner.kind === 'user' ? owner.family?.familyId : undefined,
         lifetimeSeconds: client.accessTokenLifetime ?? this.config.accessTokenTtl,
       }),
     );
@@ -130,6 +133,7 @@ export class OAuth2Model
   async getAccessToken(accessToken: string): Promise<Token | Falsey> {
     const claims = this.signer.verify(accessToken);
     if (!claims || (await this.revokedAccessTokens.isRevoked(claims.jti))) return null;
+    if (claims.sessionId && (await this.refreshTokens.isFamilyRevoked(claims.sessionId))) return null;
 
     return {
       accessToken,
@@ -168,9 +172,9 @@ export class OAuth2Model
     if (owner.kind !== 'user') throw new Error('Refresh tokens are only issued for users.');
 
     // A rotated token never outlives the family's original expiry.
-    const family = owner.refreshFamily;
+    const family = owner.family;
     let expiresAt = saved.refreshTokenExpiresAt ?? new Date(Date.now() + this.config.refreshTokenTtl * 1000);
-    if (family && family.expiresAt < expiresAt) expiresAt = family.expiresAt;
+    if (family?.expiresAt && family.expiresAt < expiresAt) expiresAt = family.expiresAt;
 
     const refreshToken = RefreshToken.create({
       tokenHash: sha256(saved.refreshToken),
@@ -257,7 +261,7 @@ export class OAuth2Model
       codeChallenge: stored.codeChallenge,
       codeChallengeMethod: stored.codeChallengeMethod,
       client: clientRef(stored.clientId),
-      user: { kind: 'user', id: stored.userId } satisfies OAuthUser,
+      user: { kind: 'user', id: stored.userId, family: { familyId: RefreshToken.newFamilyId() } } satisfies OAuthUser,
     };
   }
 
@@ -294,7 +298,7 @@ export class OAuth2Model
       user: {
         kind: 'user',
         id: stored.userId,
-        refreshFamily: { familyId: stored.familyId, expiresAt: stored.expiresAt },
+        family: { familyId: stored.familyId, expiresAt: stored.expiresAt },
       } satisfies OAuthUser,
       tokenId: stored.id,
     };
@@ -305,8 +309,8 @@ export class OAuth2Model
     if (!revoked) {
       // Another request rotated this token concurrently: treat as reuse.
       const owner = asOAuthUser(token.user);
-      if (owner.kind === 'user' && owner.refreshFamily) {
-        await this.refreshTokens.revokeFamily(owner.refreshFamily.familyId);
+      if (owner.kind === 'user' && owner.family) {
+        await this.refreshTokens.revokeFamily(owner.family.familyId);
       }
     }
     return revoked;

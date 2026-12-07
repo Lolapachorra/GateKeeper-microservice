@@ -39,4 +39,13 @@ export class TypeormRefreshTokenRepository implements RefreshTokenRepository {
       .getRepository(OAuthRefreshTokenTypeormEntity)
       .update({ familyId, revokedAt: IsNull() }, { revokedAt: () => 'now()' });
   }
+
+  async isFamilyRevoked(familyId: string): Promise<boolean> {
+    const [row] = (await TransactionContext.getManager().query(
+      `SELECT EXISTS (SELECT 1 FROM oauth_refresh_tokens WHERE family_id = $1) AS known,
+              EXISTS (SELECT 1 FROM oauth_refresh_tokens WHERE family_id = $1 AND revoked_at IS NULL) AS live`,
+      [familyId],
+    )) as { known: boolean; live: boolean }[];
+    return row?.known === true && !row.live;
+  }
 }

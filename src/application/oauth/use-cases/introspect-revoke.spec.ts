@@ -97,6 +97,48 @@ describe('introspect and revoke', () => {
     expect(res.body.error).toBe('invalid_grant');
   });
 
+  describe('revoking a refresh token', () => {
+    const refresh = (refreshToken: string) =>
+      ctx.token({ grant_type: 'refresh_token', client_id: 'spa', refresh_token: refreshToken });
+    const isActive = async (token: string) => (await ctx.introspect.execute({ ...service(), token })).active;
+
+    it('revokes every access token of its login, earlier refreshes included', async () => {
+      const first = await ctx.authorizationCodeFlow();
+      const second = await refresh(first.body.refresh_token);
+
+      await ctx.revoke.execute({ clientId: 'spa', token: second.body.refresh_token });
+
+      expect(await isActive(first.body.access_token)).toBe(false);
+      expect(await isActive(second.body.access_token)).toBe(false);
+    });
+
+    it('leaves other logins of the same user alone', async () => {
+      const phone = await ctx.authorizationCodeFlow();
+      const laptop = await ctx.authorizationCodeFlow();
+
+      await ctx.revoke.execute({ clientId: 'spa', token: phone.body.refresh_token });
+
+      expect(await isActive(laptop.body.access_token)).toBe(true);
+      expect((await refresh(laptop.body.refresh_token)).status).toBe(200);
+    });
+
+    it('is the only way to end the login: revoking the access token keeps the refresh token', async () => {
+      const first = await ctx.authorizationCodeFlow();
+
+      await ctx.revoke.execute({ clientId: 'spa', token: first.body.access_token });
+
+      expect(await isActive(first.body.access_token)).toBe(false);
+      const refreshed = await refresh(first.body.refresh_token);
+      expect(refreshed.status).toBe(200);
+      expect(await isActive(refreshed.body.access_token)).toBe(true);
+    });
+  });
+
+  it('keeps access tokens of clients without the refresh_token grant active', async () => {
+    const res = await ctx.authorizationCodeFlow('no-refresh');
+    expect((await ctx.introspect.execute({ ...service(), token: res.body.access_token })).active).toBe(true);
+  });
+
   it('requires the token parameter', async () => {
     await expect(ctx.revoke.execute(service())).rejects.toMatchObject({ code: 'invalid_request' });
   });

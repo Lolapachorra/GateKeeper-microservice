@@ -1,13 +1,6 @@
-import {
-  ExceptionFilter,
-  Catch,
-  ArgumentsHost,
-  HttpException,
-  HttpStatus,
-  Logger,
-} from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Response } from 'express';
-import { AppError } from '@/domain/shared/errors/app.error';
+import { AppError } from '@/domain/shared/errors/app.error.js';
 
 @Catch()
 export class ExceptionsFilter implements ExceptionFilter {
@@ -18,27 +11,20 @@ export class ExceptionsFilter implements ExceptionFilter {
     if (exception instanceof AppError) {
       const body = exception.toResponseBody();
 
-      if (
-        exception.getShouldPrintInConsole() &&
-        exception.getStatusCode() === 500
-      ) {
+      if (exception.getShouldPrintInConsole() && exception.getStatusCode() === 500) {
         Logger.error(exception);
       } else {
         Logger.error(`${exception.getStatusCode()}: ${exception.message}`);
       }
 
-      return response.status(exception.getStatusCode()).json(body);
+      return response.status(exception.getStatusCode()).set(exception.getHeaders()).json(body);
     }
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const res = exception.getResponse();
 
-      return response
-        .status(status)
-        .json(
-          typeof res === 'string' ? { message: res, statusCode: status } : res,
-        );
+      return response.status(status).json(typeof res === 'string' ? { message: res, statusCode: status } : res);
     }
 
     Logger.error('Unhandled Exception:', exception);

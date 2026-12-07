@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { GatekeeperDataSource } from './typeorm/gatekepper/connection';
+import { GatekeeperDataSource } from './typeorm/gatekepper/connection.js';
 
 export const connect = async () => {
   try {

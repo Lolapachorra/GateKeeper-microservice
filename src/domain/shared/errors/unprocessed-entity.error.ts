@@ -1,10 +1,10 @@
-import { AppError } from './app.error';
+import { AppError } from './app.error.js';
 
 export class UnprocessedEntityError extends AppError {
-  private errors: string[];
+  private readonly errors: string[];
 
   constructor(errors: string[]) {
-    super('Validation error', 422, 'Unprocessable Entity');
+    super(errors[0] ?? 'Validation error', 422, 'Unprocessable Entity');
     this.errors = errors ?? [];
   }
 
@@ -12,10 +12,8 @@ export class UnprocessedEntityError extends AppError {
     return this.errors;
   }
 
-  public toResponseBody() {
+  protected getExtra(): Record<string, unknown> {
     return {
-      statusCode: this.getStatusCode(),
-      message: this.message,
       errors: this.getErrors(),
     };
   }

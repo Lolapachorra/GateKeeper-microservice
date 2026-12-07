@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": ".",
+    "types": ["node", "vitest/globals"],
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["vitest.config.ts", "src/**/*.ts", "src/e2e/**/*.e2e.spec.ts"]
+}

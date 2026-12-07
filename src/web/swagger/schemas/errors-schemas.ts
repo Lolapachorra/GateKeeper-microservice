@@ -1,4 +1,4 @@
-import { ErrorResponseSchema } from './error-response.schema';
+import { ErrorResponseSchema } from './error-response.schema.js';
 
 export const NotFoundErrorSchema = {
   status: 404,

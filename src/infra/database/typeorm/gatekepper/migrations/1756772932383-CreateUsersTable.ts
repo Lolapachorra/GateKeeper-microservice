@@ -31,18 +31,6 @@ export class CreateUsersTable1756772932383 implements MigrationInterface {
             isUnique: true,
           },
           {
-            name: 'telephone',
-            type: 'varchar',
-            length: '20',
-            isNullable: true,
-          },
-          {
-            name: 'address',
-            type: 'varchar',
-            length: '500',
-            isNullable: true,
-          },
-          {
             name: 'created_at',
             type: 'timestamptz',
             isNullable: false,

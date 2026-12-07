@@ -1,2 +1,3 @@
 #!/bin/sh
-npx jest --passWithNoTests
+npx biome check --staged --no-errors-on-unmatched
+yarn vitest run

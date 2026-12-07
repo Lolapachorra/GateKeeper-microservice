@@ -1,111 +1,109 @@
-type UserProps = {
+import { InvalidArgumentError } from '../../shared/errors/invalid-argument.error.js';
+import type { Serializable } from '../../shared/interfaces/serializable.js';
+import { UserErrorCode as Code } from '../errors/user.error-codes.js';
+
+const NAME_MAX_LENGTH = 255;
+const EMAIL_MAX_LENGTH = 255;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export type UserProps = {
   id?: number;
   name: string;
   password: string;
   email: string;
-  telephone: number;
-  address: string;
-  token: string;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
 };
 
-type UserCreateInput = Omit<
-  UserProps,
-  'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'token'
->;
+type CreateProps = Omit<UserProps, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
 
-type UserRestoreInput = UserProps;
-
-export class User {
-  private _id?: number;
-  private _name: string;
-  private _password: string;
-  private _email: string;
-  private _telephone: number;
-  private _address: string;
-  private _token: string;
-  private _createdAt: Date;
-  private _updatedAt: Date;
-  private _deletedAt: Date | null;
+export class User implements Serializable {
+  private readonly _id?: number;
+  private readonly _name: string;
+  private readonly _password: string;
+  private readonly _email: string;
+  private readonly _createdAt: Date;
+  private readonly _updatedAt: Date;
+  private readonly _deletedAt: Date | null;
 
   private constructor(props: UserProps) {
     this._id = props.id;
     this._name = props.name;
     this._password = props.password;
     this._email = props.email;
-    this._telephone = props.telephone;
-    this._address = props.address;
     this._createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
     this._deletedAt = props.deletedAt;
   }
 
-  public static create(props: UserCreateInput): User {
-    return new User({
-      ...props,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      deletedAt: null,
-      token: '',
-    });
+  /** E-mails are compared case-insensitively: they are stored and looked up in this form. */
+  public static normalizeEmail(email: string): string {
+    return email.trim().toLowerCase();
   }
 
-  public static restore(props: UserRestoreInput): User {
+  public static create(input: CreateProps): User {
+    const props = { ...input, email: User.normalizeEmail(input.email) };
+
+    if (!props.name.trim()) {
+      throw new InvalidArgumentError('name is required.', Code.NAME_REQUIRED);
+    }
+    if (props.name.length > NAME_MAX_LENGTH) {
+      throw new InvalidArgumentError(`name must have at most ${NAME_MAX_LENGTH} characters.`, Code.NAME_TOO_LONG);
+    }
+    if (!EMAIL.test(props.email)) {
+      throw new InvalidArgumentError(`Invalid e-mail "${props.email}".`, Code.INVALID_EMAIL);
+    }
+    if (props.email.length > EMAIL_MAX_LENGTH) {
+      throw new InvalidArgumentError(`e-mail must have at most ${EMAIL_MAX_LENGTH} characters.`, Code.EMAIL_TOO_LONG);
+    }
+    if (!props.password) {
+      throw new InvalidArgumentError('password is required.', Code.PASSWORD_REQUIRED);
+    }
+
+    const now = new Date();
+    return new User({ ...props, createdAt: now, updatedAt: now, deletedAt: null });
+  }
+
+  public static restore(props: UserProps): User {
     return new User(props);
   }
 
-  public get id() {
+  get id() {
     return this._id;
   }
-  public get name() {
+  get name() {
     return this._name;
   }
-
-  public get address() {
-    return this._address;
-  }
-
-  public get email() {
+  get email() {
     return this._email;
   }
-
-  public get password() {
+  get password() {
     return this._password;
   }
-
-  public get telephone() {
-    return this._telephone;
-  }
-
-  public get token() {
-    return this._token;
-  }
-  public get createdAt() {
+  get createdAt() {
     return this._createdAt;
   }
-
-  public get updatedAt() {
+  get updatedAt() {
     return this._updatedAt;
   }
-
-  public get deletedAt() {
+  get deletedAt() {
     return this._deletedAt;
   }
 
-  public toJSON() {
+  get isDeleted(): boolean {
+    return this._deletedAt !== null;
+  }
+
+  toJSON() {
     return {
-      id: this.id,
-      name: this.name,
-      password: this.password,
-      email: this.email,
-      telephone: this.telephone,
-      address: this.address,
-      token: this.token,
-      createdAt: this.createdAt,
-      updatedAt: this.updatedAt,
-      deletedAt: this.deletedAt,
+      id: this._id,
+      name: this._name,
+      email: this._email,
+      createdAt: this._createdAt,
+      updatedAt: this._updatedAt,
+      deletedAt: this._deletedAt,
     };
   }
 }

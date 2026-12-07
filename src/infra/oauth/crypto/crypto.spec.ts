@@ -83,6 +83,18 @@ describe('RsaTokenSigner', () => {
     expect(signer.verify(`${signingInput}.${signature}`)?.roles).toEqual([]);
   });
 
+  it('round-trips the sid claim', () => {
+    expect(signer.verify(signer.sign(claims({ sid: 'family-1' })))?.sessionId).toBe('family-1');
+  });
+
+  it('rejects a sid that is not a string', () => {
+    const [header] = signer.sign(claims()).split('.');
+    const signingInput = `${header}.${Buffer.from(JSON.stringify({ ...payload(), sid: 42 })).toString('base64url')}`;
+    const signature = sign('sha256', Buffer.from(signingInput), createPrivateKey(pem)).toString('base64url');
+
+    expect(signer.verify(`${signingInput}.${signature}`)).toBeNull();
+  });
+
   it('rejects roles that are not a list of strings', () => {
     const [header] = signer.sign(claims()).split('.');
     const signingInput = `${header}.${Buffer.from(JSON.stringify({ ...payload(), roles: 'admin' })).toString('base64url')}`;

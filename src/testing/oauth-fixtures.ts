@@ -103,6 +103,10 @@ export class InMemoryRefreshTokenRepository implements RefreshTokenRepository {
       if (token.familyId === familyId && !token.revokedAt) token.revokedAt = new Date();
     }
   }
+  async isFamilyRevoked(familyId: string) {
+    const family = this.tokens.filter((t) => t.familyId === familyId);
+    return family.length > 0 && family.every((t) => t.revokedAt);
+  }
   /** Family revocations survive the rollback, as the repository contract says. */
   private readonly revokedFamilies = new Set<string>();
   snapshot() {

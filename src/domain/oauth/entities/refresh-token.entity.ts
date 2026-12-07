@@ -49,6 +49,10 @@ export class RefreshToken implements Serializable {
     this._createdAt = props.createdAt;
   }
 
+  public static newFamilyId(): string {
+    return randomUUIDv7();
+  }
+
   public static create(props: CreateProps, now: Date = new Date()): RefreshToken {
     if (!SHA256_HEX.test(props.tokenHash)) {
       throw new InvalidArgumentError('tokenHash must be a SHA-256 hex digest.', Code.INVALID_TOKEN_HASH);
@@ -59,7 +63,7 @@ export class RefreshToken implements Serializable {
     return new RefreshToken({
       ...props,
       id: randomUUIDv7(),
-      familyId: props.familyId ?? randomUUIDv7(),
+      familyId: props.familyId ?? RefreshToken.newFamilyId(),
       revokedAt: null,
       createdAt: now,
     });

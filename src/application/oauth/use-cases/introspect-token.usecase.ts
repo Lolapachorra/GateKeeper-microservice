@@ -71,6 +71,7 @@ export class IntrospectTokenUseCase {
   private async introspectAccessToken(token: string): Promise<IntrospectionResponse | null> {
     const claims = this.signer.verify(token);
     if (!claims || (await this.revoked.isRevoked(claims.jti))) return null;
+    if (claims.sessionId && (await this.refreshTokens.isFamilyRevoked(claims.sessionId))) return null;
     if (claims.subject !== claims.clientId) {
       const userId = Number(claims.subject);
       if (!Number.isSafeInteger(userId) || !(await this.isActiveUser(userId))) return null;

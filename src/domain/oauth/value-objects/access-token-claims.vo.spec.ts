@@ -51,6 +51,18 @@ describe('AccessTokenClaims', () => {
       expect(claims.toJSON().roles).toEqual(['admin', 'operator']);
     });
 
+    it('carries the session as sid', () => {
+      const claims = AccessTokenClaims.issue(issueProps({ sessionId: 'family-1' }), NOW);
+      expect(claims.sessionId).toBe('family-1');
+      expect(claims.toJSON().sid).toBe('family-1');
+    });
+
+    it('omits sid without a session', () => {
+      const claims = AccessTokenClaims.issue(issueProps(), NOW);
+      expect(claims.sessionId).toBeUndefined();
+      expect(claims.toJSON()).not.toHaveProperty('sid');
+    });
+
     it('gives every token its own jti', () => {
       expect(AccessTokenClaims.issue(issueProps(), NOW).jti).not.toBe(AccessTokenClaims.issue(issueProps(), NOW).jti);
     });
@@ -137,6 +149,7 @@ describe('AccessTokenClaims', () => {
       expect(
         AccessTokenClaims.restore(payload({ roles: ['admin'] })).equals(AccessTokenClaims.restore(payload())),
       ).toBe(false);
+      expect(AccessTokenClaims.restore(payload({ sid: 'a' })).equals(AccessTokenClaims.restore(payload()))).toBe(false);
     });
   });
 

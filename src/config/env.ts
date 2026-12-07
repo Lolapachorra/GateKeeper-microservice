@@ -23,5 +23,5 @@ export default class ApplicationEnv {
 
   public static readonly OAuthRefreshTokenTtl = toSeconds(process.env.OAUTH_REFRESH_TOKEN_TTL, 30 * 24 * 60 * 60);
 
-  public static readonly OAuthAuthorizationCodeTtl = toSeconds(process.env.OAUTH_AUTHORIZATION_CODE_TTL, 6000000);
+  public static readonly OAuthAuthorizationCodeTtl = toSeconds(process.env.OAUTH_AUTHORIZATION_CODE_TTL, 60);
 }

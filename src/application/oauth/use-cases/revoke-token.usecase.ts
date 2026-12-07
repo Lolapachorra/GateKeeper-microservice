@@ -9,9 +9,11 @@ import { AuthenticateClientUseCase, type ClientAuthenticationInput } from './aut
 
 /**
  * Token revocation (RFC 7009). A client may only revoke its own tokens.
- * Revoking a refresh token revokes its whole rotation family; revoking an
- * access token adds its `jti` to a deny-list checked by /introspect (services
- * validating JWTs locally keep accepting it until it expires).
+ * Revoking a refresh token revokes its whole rotation family, and with it every
+ * access token carrying that family as `sid`. Revoking an access token adds
+ * its `jti` to a deny-list; the refresh token stays valid. Both are enforced
+ * by /introspect: services validating JWTs locally keep accepting a revoked
+ * access token until it expires.
  * Unknown or foreign tokens are ignored: the response is always 200.
  */
 export type RevokeTokenInput = ClientAuthenticationInput & { token?: string };

@@ -9,4 +9,6 @@ export interface RefreshTokenRepository {
    * token, and the request that detected it fails and rolls back.
    */
   revokeFamily(familyId: string): Promise<void>;
+  /** A family with no stored tokens (client without refresh_token grant) is not revoked. */
+  isFamilyRevoked(familyId: string): Promise<boolean>;
 }

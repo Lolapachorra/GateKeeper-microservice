@@ -15,6 +15,8 @@ export type AccessTokenPayload = {
   iat: number;
   exp: number;
   jti: string;
+  /** Refresh token family (login session); absent for client_credentials. */
+  sid?: string;
 };
 
 type IssueProps = {
@@ -23,6 +25,7 @@ type IssueProps = {
   clientId: string;
   scope: readonly string[];
   roles?: readonly string[];
+  sessionId?: string;
   lifetimeSeconds: number;
 };
 
@@ -52,6 +55,7 @@ export class AccessTokenClaims implements Serializable {
       iat: issuedAt,
       exp: issuedAt + props.lifetimeSeconds,
       jti: randomUUIDv7(),
+      ...(props.sessionId === undefined ? {} : { sid: props.sessionId }),
     });
   }
 
@@ -76,6 +80,9 @@ export class AccessTokenClaims implements Serializable {
   }
   get jti() {
     return this._payload.jti;
+  }
+  get sessionId(): string | undefined {
+    return this._payload.sid;
   }
   get issuedAt(): Date {
     return new Date(this._payload.iat * 1000);
@@ -108,7 +115,8 @@ export class AccessTokenClaims implements Serializable {
       a.roles.every((role, index) => role === b.roles[index]) &&
       a.iat === b.iat &&
       a.exp === b.exp &&
-      a.jti === b.jti
+      a.jti === b.jti &&
+      a.sid === b.sid
     );
   }
 

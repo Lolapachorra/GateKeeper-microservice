@@ -29,6 +29,7 @@ describe('OAuth2 server + model', () => {
 
       const claims = ctx.signer.verify(res.body.access_token)?.toJSON();
       expect(claims).toMatchObject({ iss: ctx.config.issuer, sub: 'service', client_id: 'service' });
+      expect(claims).not.toHaveProperty('sid');
     });
 
     it('narrows the scope when asked', async () => {
@@ -193,6 +194,27 @@ describe('OAuth2 server + model', () => {
         expect(refresh.body.error).toBe('invalid_grant');
       });
 
+      it('revokes the access tokens issued by later refreshes', async () => {
+        const { code, verifier } = await issueCode();
+        const body = {
+          grant_type: 'authorization_code',
+          client_id: 'spa',
+          code,
+          redirect_uri: SPA_REDIRECT,
+          code_verifier: verifier,
+        };
+        const first = await ctx.token(body);
+        const refreshed = await ctx.token({
+          grant_type: 'refresh_token',
+          client_id: 'spa',
+          refresh_token: first.body.refresh_token,
+        });
+        expect(refreshed.status).toBe(200);
+
+        await ctx.token(body);
+        expect(await ctx.model.getAccessToken(refreshed.body.access_token)).toBeNull();
+      });
+
       it('issues nothing if the reuse happens while the exchange is running', async () => {
         const { code, verifier } = await issueCode();
         const record = ctx.codes.recordIssuedTokens.bind(ctx.codes);
@@ -287,6 +309,18 @@ describe('OAuth2 server + model', () => {
     const refresh = (refreshToken: string, extra: Record<string, string> = {}) =>
       ctx.token({ grant_type: 'refresh_token', client_id: 'spa', refresh_token: refreshToken, ...extra });
 
+    it('gives the access tokens of one login the sid of its refresh token family', async () => {
+      const first = await ctx.authorizationCodeFlow();
+      const second = await refresh(first.body.refresh_token);
+      const other = await ctx.authorizationCodeFlow();
+
+      const sid = (token: string) => ctx.signer.verify(token)?.sessionId;
+      const [family] = new Set(ctx.refreshTokens.tokens.slice(0, 2).map((t) => t.familyId));
+      expect(sid(first.body.access_token)).toBe(family);
+      expect(sid(second.body.access_token)).toBe(family);
+      expect(sid(other.body.access_token)).not.toBe(family);
+    });
+
     it('rotates the refresh token', async () => {
       const first = await ctx.authorizationCodeFlow();
       const second = await refresh(first.body.refresh_token);
@@ -304,6 +338,7 @@ describe('OAuth2 server + model', () => {
       expect((await refresh(first.body.refresh_token)).body.error).toBe('invalid_grant');
       // …and the legitimate, newer token dies with it.
       expect((await refresh(second.body.refresh_token)).body.error).toBe('invalid_grant');
+      expect(await ctx.model.getAccessToken(second.body.access_token)).toBeNull();
     });
 
     it('keeps the old token usable when saving the new one fails', async () => {

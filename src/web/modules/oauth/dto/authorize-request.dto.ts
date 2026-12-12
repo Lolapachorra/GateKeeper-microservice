@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsIn, IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { Password } from '../../../../domain/user/value-objects/password.vo.js';
+
+/**
+ * Any scheme, so native apps can use deep links (RFC 8252). This only checks the
+ * format: what makes a URI safe is matching one registered for the client.
+ */
+const ABSOLUTE_URI = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
 
 export class AuthorizeRequestDto {
   @ApiProperty({ example: 'user@example.com' })
@@ -8,7 +15,7 @@ export class AuthorizeRequestDto {
 
   @ApiProperty({ example: 'secret' })
   @IsString()
-  @MaxLength(255)
+  @MaxLength(Password.MAX_LENGTH)
   password!: string;
 
   @ApiProperty({ enum: ['code'], example: 'code' })
@@ -20,10 +27,10 @@ export class AuthorizeRequestDto {
   client_id!: string;
 
   @ApiProperty({
-    description: 'Must match a registered URI exactly, and be sent again to /token.',
+    description: 'Must match a registered URI exactly, and be sent again to /token. Native apps may use a deep link.',
     example: 'http://localhost:5173/callback',
   })
-  @IsUrl({ require_tld: false, require_protocol: true })
+  @Matches(ABSOLUTE_URI, { message: 'redirect_uri must be an absolute URI.' })
   redirect_uri!: string;
 
   @ApiPropertyOptional({ description: 'Space-delimited. Defaults to all scopes of the client.', example: 'read' })

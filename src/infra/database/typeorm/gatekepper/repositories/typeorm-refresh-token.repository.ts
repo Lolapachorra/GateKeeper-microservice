@@ -1,8 +1,9 @@
 import { IsNull } from 'typeorm';
-import { RefreshToken } from '../../../../../domain/oauth/entities/refresh-token.entity.js';
+import type { RefreshToken } from '../../../../../domain/oauth/entities/refresh-token.entity.js';
 import type { RefreshTokenRepository } from '../../../../../domain/oauth/repositories/refresh-token.repository.js';
 import { GatekeeperDataSource } from '../connection.js';
 import { OAuthRefreshTokenTypeormEntity } from '../entities/oauth-refresh-token-typeorm.entity.js';
+import { RefreshTokenMapper } from '../mappers/refresh-token.mapper.js';
 import { TransactionContext } from '../transaction-context.js';
 
 export class TypeormRefreshTokenRepository implements RefreshTokenRepository {
@@ -11,22 +12,12 @@ export class TypeormRefreshTokenRepository implements RefreshTokenRepository {
   }
 
   async save(token: RefreshToken): Promise<void> {
-    await this.repository.insert({
-      id: token.id,
-      tokenHash: token.tokenHash,
-      familyId: token.familyId,
-      clientId: token.clientId,
-      userId: token.userId,
-      scope: [...token.scope],
-      expiresAt: token.expiresAt,
-      revokedAt: token.revokedAt,
-      createdAt: token.createdAt,
-    });
+    await this.repository.insert(RefreshTokenMapper.toPersistence(token));
   }
 
   async findByHash(tokenHash: string): Promise<RefreshToken | null> {
     const row = await this.repository.findOneBy({ tokenHash });
-    return row ? RefreshToken.restore(row) : null;
+    return row ? RefreshTokenMapper.toDomain(row) : null;
   }
 
   async revokeIfActive(id: string): Promise<boolean> {

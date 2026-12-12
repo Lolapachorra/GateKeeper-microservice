@@ -2,13 +2,14 @@ import type { AppError } from '../../shared/errors/app.error.js';
 import type { ErrorCode } from '../../shared/errors/error-code.js';
 import { InvalidArgumentError } from '../../shared/errors/invalid-argument.error.js';
 import { UserErrorCode } from '../errors/user.error-codes.js';
+import { Email } from '../value-objects/email.vo.js';
 import { User, type UserProps } from './user.entity.js';
 
 const HASH = 'scrypt$hash-value';
 
 const input = (overrides: Partial<UserProps> = {}) => ({
   name: 'Ada Lovelace',
-  email: 'ada@example.com',
+  email: Email.create('ada@example.com'),
   password: HASH,
   ...overrides,
 });
@@ -34,17 +35,7 @@ const expectInvalidArgument = (overrides: Partial<UserProps>, code: ErrorCode) =
 };
 
 describe('User', () => {
-  describe('normalizeEmail', () => {
-    it('trims and lowercases', () => {
-      expect(User.normalizeEmail('  Ada@Example.COM ')).toBe('ada@example.com');
-    });
-  });
-
   describe('create', () => {
-    it('stores the e-mail normalized', () => {
-      expect(User.create(input({ email: ' Ada@Example.com ' })).email).toBe('ada@example.com');
-    });
-
     it('creates an active user without an id (the database assigns it)', () => {
       const user = User.create(input());
       expect(user.id).toBeUndefined();
@@ -64,17 +55,6 @@ describe('User', () => {
       expect(() => User.create(input({ name: 'n'.repeat(255) }))).not.toThrow();
     });
 
-    it.each(['', 'ada', 'ada@', '@example.com', 'ada@example', 'ada lovelace@example.com'])(
-      'rejects the e-mail %j',
-      (email) => {
-        expectInvalidArgument({ email }, UserErrorCode.INVALID_EMAIL);
-      },
-    );
-
-    it('rejects an e-mail longer than 255 characters', () => {
-      expectInvalidArgument({ email: `${'a'.repeat(250)}@example.com` }, UserErrorCode.EMAIL_TOO_LONG);
-    });
-
     it('rejects an empty password hash', () => {
       expectInvalidArgument({ password: '' }, UserErrorCode.PASSWORD_REQUIRED);
     });
@@ -84,7 +64,7 @@ describe('User', () => {
     it('keeps every value as stored', () => {
       const user = User.restore(stored());
       expect(user.id).toBe(1);
-      expect(user.email).toBe('ada@example.com');
+      expect(user.email.value).toBe('ada@example.com');
       expect(user.password).toBe(HASH);
     });
   });

@@ -1,7 +1,8 @@
 import { User } from '../entities/user.entity.js';
+import type { Email } from '../value-objects/email.vo.js';
 
-/** Soft-deleted users are never returned: to callers they do not exist. */
 export interface UserRepository {
   findById(userId: number): Promise<User | null>;
-  findByEmail(email: string): Promise<User | null>;
+  findByEmail(email: Email): Promise<User | null>;
+  add(user: User): Promise<User>;
 }

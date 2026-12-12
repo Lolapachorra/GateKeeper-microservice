@@ -82,6 +82,27 @@ describe('OAuthModule', () => {
       expect(res.body).toEqual({ error: 'invalid_request', error_description: expect.stringMatching(/state/) });
     });
 
+    it.each(['callback', '/callback', 'ondetembanheiroapp:'])('rejects the redirect_uri %j', async (redirect_uri) => {
+      const res = await request(app.getHttpServer())
+        .post('/oauth/authorize')
+        .send({ ...body, redirect_uri });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error_description).toMatch(/redirect_uri/);
+    });
+
+    it('accepts the deep link of a native app as redirect_uri', async () => {
+      // `state` is missing on purpose: the request stops at validation, before the database.
+      const { state: _state, ...withoutState } = body;
+      const res = await request(app.getHttpServer())
+        .post('/oauth/authorize')
+        .send({ ...withoutState, redirect_uri: 'ondetembanheiroapp://callback' });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error_description).toMatch(/state/);
+      expect(res.body.error_description).not.toMatch(/redirect_uri/);
+    });
+
     it('answers unknown parameters as invalid_request', async () => {
       const res = await request(app.getHttpServer())
         .post('/oauth/authorize')

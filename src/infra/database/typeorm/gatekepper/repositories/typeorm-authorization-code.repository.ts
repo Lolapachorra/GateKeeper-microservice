@@ -1,11 +1,12 @@
 import { IsNull } from 'typeorm';
-import { AuthorizationCode } from '../../../../../domain/oauth/entities/authorization-code.entity.js';
+import type { AuthorizationCode } from '../../../../../domain/oauth/entities/authorization-code.entity.js';
 import type {
   AuthorizationCodeRepository,
   IssuedTokens,
 } from '../../../../../domain/oauth/repositories/authorization-code.repository.js';
 import { GatekeeperDataSource } from '../connection.js';
 import { OAuthAuthorizationCodeTypeormEntity } from '../entities/oauth-authorization-code-typeorm.entity.js';
+import { AuthorizationCodeMapper } from '../mappers/authorization-code.mapper.js';
 import { TransactionContext } from '../transaction-context.js';
 
 export class TypeormAuthorizationCodeRepository implements AuthorizationCodeRepository {
@@ -14,32 +15,12 @@ export class TypeormAuthorizationCodeRepository implements AuthorizationCodeRepo
   }
 
   async save(code: AuthorizationCode): Promise<void> {
-    await this.repository.insert({
-      codeHash: code.codeHash,
-      clientId: code.clientId,
-      userId: code.userId,
-      redirectUri: code.redirectUri,
-      scope: [...code.scope],
-      codeChallenge: code.codeChallenge,
-      codeChallengeMethod: code.codeChallengeMethod,
-      expiresAt: code.expiresAt,
-    });
+    await this.repository.insert(AuthorizationCodeMapper.toPersistence(code));
   }
 
   async findActive(codeHash: string): Promise<AuthorizationCode | null> {
     const row = await this.repository.findOneBy({ codeHash, usedAt: IsNull() });
-    if (!row) return null;
-
-    return AuthorizationCode.restore({
-      codeHash: row.codeHash,
-      clientId: row.clientId,
-      userId: row.userId,
-      redirectUri: row.redirectUri,
-      scope: row.scope,
-      codeChallenge: row.codeChallenge,
-      codeChallengeMethod: 'S256',
-      expiresAt: row.expiresAt,
-    });
+    return row ? AuthorizationCodeMapper.toDomain(row) : null;
   }
 
   async markUsed(codeHash: string): Promise<boolean> {

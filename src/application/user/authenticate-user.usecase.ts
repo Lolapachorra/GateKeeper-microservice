@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { User } from '../../domain/user/entities/user.entity.js';
+import type { User } from '../../domain/user/entities/user.entity.js';
 import type { UserRepository } from '../../domain/user/repositories/user.repository.js';
+import { Email } from '../../domain/user/value-objects/email.vo.js';
 import { SHARED_DI } from '../shared/di-tokens.js';
 import type { PasswordHasher } from '../shared/ports/password-hasher.js';
 import { USER_DI } from './di-tokens.js';
@@ -17,7 +18,7 @@ export class AuthenticateUserUseCase {
   ) {}
 
   async execute(email: string, password: string): Promise<User | null> {
-    const user = await this.users.findByEmail(User.normalizeEmail(email));
+    const user = await this.users.findByEmail(Email.restore(email));
 
     if (!user) {
       this.dummyHash ??= this.hasher.hash('dummy-password');

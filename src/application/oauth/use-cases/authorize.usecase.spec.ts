@@ -1,3 +1,4 @@
+import { OAuthClient } from '../../../domain/oauth/entities/oauth-client.entity.js';
 import {
   ADA,
   createOAuthTestContext,
@@ -61,6 +62,27 @@ describe('AuthorizeUseCase', () => {
 
     expect(error.code).toBe('invalid_request');
     expect(error.message).toMatch(/state/);
+  });
+
+  it('redirects to the deep link of a native app', async () => {
+    const deepLink = 'ondetembanheiroapp://callback';
+    await ctx.clients.save(
+      OAuthClient.create({
+        clientId: 'mobile',
+        clientSecretHash: null,
+        name: 'Mobile',
+        redirectUris: [deepLink],
+        grantTypes: ['authorization_code', 'refresh_token'],
+        scopes: ['read'],
+      }),
+    );
+
+    const { redirectTo } = await authorize(ADA, { client_id: 'mobile', redirect_uri: deepLink });
+
+    expect(redirectTo.startsWith(`${deepLink}?`)).toBe(true);
+    const { searchParams } = new URL(redirectTo);
+    expect(searchParams.get('code')).toEqual(expect.any(String));
+    expect(searchParams.get('state')).toBe(STATE);
   });
 
   it('does not redirect to an unregistered redirect_uri', async () => {

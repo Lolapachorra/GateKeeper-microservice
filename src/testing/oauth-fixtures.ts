@@ -20,9 +20,12 @@ import type { OAuthClientRepository } from '../domain/oauth/repositories/oauth-c
 import type { RefreshTokenRepository } from '../domain/oauth/repositories/refresh-token.repository.js';
 import type { RevokedAccessTokenRepository } from '../domain/oauth/repositories/revoked-access-token.repository.js';
 import type { RoleRepository } from '../domain/oauth/repositories/role.repository.js';
+import { ConflictError } from '../domain/shared/errors/conflict.error.js';
 import type { UnitOfWork } from '../domain/shared/interfaces/unit-of-work.js';
 import { User } from '../domain/user/entities/user.entity.js';
+import { UserErrorCode } from '../domain/user/errors/user.error-codes.js';
 import type { UserRepository } from '../domain/user/repositories/user.repository.js';
+import { Email } from '../domain/user/value-objects/email.vo.js';
 import { RsaTokenSigner } from '../infra/oauth/crypto/rsa-token-signer.js';
 import { NodeOAuth2ServerAdapter } from '../infra/oauth/node-oauth2-server.adapter.js';
 import { OAuth2Model } from '../infra/oauth/oauth2-model.js';
@@ -153,8 +156,24 @@ export class InMemoryUserRepository implements UserRepository {
     const user = this.users.get(userId);
     return user && !user.isDeleted ? user : null;
   }
-  async findByEmail(email: string) {
-    return [...this.users.values()].find((u) => u.email === email && !u.isDeleted) ?? null;
+  async findByEmail(email: Email) {
+    return [...this.users.values()].find((u) => u.email.equals(email) && !u.isDeleted) ?? null;
+  }
+  async add(user: User) {
+    if ([...this.users.values()].some((u) => u.email.equals(user.email))) {
+      throw new ConflictError('E-mail already registered.', UserErrorCode.EMAIL_ALREADY_REGISTERED);
+    }
+    const saved = User.restore({
+      id: this.users.size + 1,
+      name: user.name,
+      email: user.email,
+      password: user.password,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      deletedAt: user.deletedAt,
+    });
+    this.users.set(saved.id as number, saved);
+    return saved;
   }
 }
 
@@ -254,7 +273,7 @@ export const createOAuthTestContext = async () => {
     id: 1,
     name: 'Ada',
     password: await hasher.hash(ADA.password),
-    email: ADA.email,
+    email: Email.restore(ADA.email),
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: null,

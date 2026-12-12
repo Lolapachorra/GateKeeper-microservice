@@ -1,5 +1,17 @@
 import { ErrorResponseSchema } from './error-response.schema.js';
 
+export const BadRequestErrorSchema = {
+  status: 400,
+  description: 'Requisição inválida',
+  type: ErrorResponseSchema,
+};
+
+export const ConflictErrorSchema = {
+  status: 409,
+  description: 'Conflito com um recurso existente',
+  type: ErrorResponseSchema,
+};
+
 export const NotFoundErrorSchema = {
   status: 404,
   description: 'Recurso não encontrado',

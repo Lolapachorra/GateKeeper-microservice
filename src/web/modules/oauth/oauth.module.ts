@@ -5,10 +5,12 @@ import { AuthenticateClientUseCase } from '../../../application/oauth/use-cases/
 import { AuthorizeUseCase } from '../../../application/oauth/use-cases/authorize.usecase.js';
 import { IntrospectTokenUseCase } from '../../../application/oauth/use-cases/introspect-token.usecase.js';
 import { IssueTokenUseCase } from '../../../application/oauth/use-cases/issue-token.usecase.js';
+import { ResolveLoginClientUseCase } from '../../../application/oauth/use-cases/resolve-login-client.usecase.js';
 import { RevokeTokenUseCase } from '../../../application/oauth/use-cases/revoke-token.usecase.js';
 import { SHARED_DI } from '../../../application/shared/di-tokens.js';
 import { AuthenticateUserUseCase } from '../../../application/user/authenticate-user.usecase.js';
 import { USER_DI } from '../../../application/user/di-tokens.js';
+import { RegisterUserUseCase } from '../../../application/user/register-user.usecase.js';
 import ApplicationEnv from '../../../config/env.js';
 import { TypeormAuthorizationCodeRepository } from '../../../infra/database/typeorm/gatekepper/repositories/typeorm-authorization-code.repository.js';
 import { TypeormOAuthClientRepository } from '../../../infra/database/typeorm/gatekepper/repositories/typeorm-oauth-client.repository.js';
@@ -23,7 +25,13 @@ import { Sha256ClientSecretHasher } from '../../../infra/oauth/crypto/sha256-cli
 import { NodeOAuth2ServerAdapter } from '../../../infra/oauth/node-oauth2-server.adapter.js';
 import { OAuth2Model } from '../../../infra/oauth/oauth2-model.js';
 import { OAuth2ServerProvider } from '../../../infra/oauth/oauth2-server.provider.js';
-import { AuthorizeController, IntrospectController, RevokeController, TokenController } from './controllers/index.js';
+import {
+  AuthorizeController,
+  AuthPageController,
+  IntrospectController,
+  RevokeController,
+  TokenController,
+} from './controllers/index.js';
 
 const config: OAuthConfig = {
   issuer: ApplicationEnv.OAuthIssuer,
@@ -33,7 +41,7 @@ const config: OAuthConfig = {
 };
 
 @Module({
-  controllers: [AuthorizeController, TokenController, IntrospectController, RevokeController],
+  controllers: [AuthorizeController, AuthPageController, TokenController, IntrospectController, RevokeController],
   providers: [
     { provide: OAUTH_DI.Config, useValue: config },
     {
@@ -63,6 +71,8 @@ const config: OAuthConfig = {
     AuthenticateUserUseCase,
     IntrospectTokenUseCase,
     RevokeTokenUseCase,
+    ResolveLoginClientUseCase,
+    RegisterUserUseCase,
   ],
 })
 export class OAuthModule {}

@@ -5,6 +5,7 @@ import { InvalidArgumentError } from '../../shared/errors/invalid-argument.error
 import { GrantType } from '../enums/grant-type.js';
 import { OAuthError } from '../errors/oauth.error.js';
 import { OAuthClientErrorCode } from '../errors/oauth-client.error-codes.js';
+import { ClientBranding } from '../value-objects/client-branding.vo.js';
 import { OAuthClient, type OAuthClientProps } from './oauth-client.entity.js';
 
 const props = (overrides: Partial<OAuthClientProps> = {}): OAuthClientProps => ({
@@ -287,8 +288,41 @@ describe('OAuthClient', () => {
         redirectUris: ['http://localhost:5173/callback'],
         grantTypes: ['authorization_code', 'refresh_token'],
         scopes: ['read', 'write'],
+        branding: ClientBranding.empty().toJSON(),
         createdAt: new Date('2026-01-01T00:00:00Z'),
       });
     });
+  });
+});
+
+describe('OAuthClient branding', () => {
+  const restore = (overrides: Partial<OAuthClientProps> = {}) =>
+    OAuthClient.restore({
+      id: 'id-1',
+      clientId: 'web',
+      clientSecretHash: null,
+      name: 'Web',
+      redirectUris: ['http://localhost:5173/callback'],
+      grantTypes: [GrantType.AUTHORIZATION_CODE],
+      scopes: [],
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      ...overrides,
+    });
+
+  it('has no branding when none is given', () => {
+    expect(restore().branding.toJSON()).toEqual({ logoUrl: null, primaryColor: null, backgroundColor: null });
+  });
+
+  it('returns a new client with the new branding, keeping everything else', () => {
+    const client = restore();
+    const branded = client.withBranding(ClientBranding.empty().with({ primaryColor: '#3b82f6' }));
+
+    expect(branded.branding.primaryColor).toBe('#3b82f6');
+    expect(client.branding.primaryColor).toBeNull();
+    expect({ ...branded.toJSON(), branding: undefined }).toEqual({ ...client.toJSON(), branding: undefined });
+  });
+
+  it('serializes the branding', () => {
+    expect(restore().toJSON().branding).toEqual(ClientBranding.empty().toJSON());
   });
 });

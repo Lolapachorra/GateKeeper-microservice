@@ -22,4 +22,7 @@ export const GatekeeperDataSource = new DataSource({
     UserRoleTypeormEntity,
   ],
   migrations: [path.resolve(import.meta.dirname, 'migrations', '*.js')],
+  ssl: {
+    rejectUnauthorized: false,
+  },
 });

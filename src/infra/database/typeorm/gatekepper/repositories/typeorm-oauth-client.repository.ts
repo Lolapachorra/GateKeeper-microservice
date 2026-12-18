@@ -17,4 +17,8 @@ export class TypeormOAuthClientRepository implements OAuthClientRepository {
   async save(client: OAuthClient): Promise<void> {
     await this.repository.insert(OAuthClientMapper.toPersistence(client));
   }
+
+  async updateBranding(client: OAuthClient): Promise<void> {
+    await this.repository.update({ clientId: client.clientId }, OAuthClientMapper.brandingToPersistence(client));
+  }
 }

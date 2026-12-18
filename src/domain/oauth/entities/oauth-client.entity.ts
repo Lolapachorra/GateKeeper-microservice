@@ -6,6 +6,7 @@ import { GrantType } from '../enums/grant-type.js';
 import { OAuthError } from '../errors/oauth.error.js';
 import { OAuthClientErrorCode as Code } from '../errors/oauth-client.error-codes.js';
 import { ScopeHelper } from '../helpers/scope.helper.js';
+import { ClientBranding } from '../value-objects/client-branding.vo.js';
 
 const CLIENT_ID_MAX_LENGTH = 100;
 const NAME_MAX_LENGTH = 255;
@@ -18,6 +19,7 @@ export type OAuthClientProps = {
   redirectUris: readonly string[];
   grantTypes: readonly GrantType[];
   scopes: readonly string[];
+  branding?: ClientBranding;
   createdAt: Date;
 };
 
@@ -31,6 +33,7 @@ export class OAuthClient implements Serializable {
   private readonly _redirectUris: readonly string[];
   private readonly _grantTypes: readonly GrantType[];
   private readonly _scopes: readonly string[];
+  private readonly _branding: ClientBranding;
   private readonly _createdAt: Date;
 
   private constructor(props: OAuthClientProps) {
@@ -41,6 +44,7 @@ export class OAuthClient implements Serializable {
     this._redirectUris = [...props.redirectUris];
     this._grantTypes = [...props.grantTypes];
     this._scopes = [...props.scopes];
+    this._branding = props.branding ?? ClientBranding.empty();
     this._createdAt = props.createdAt;
   }
 
@@ -129,8 +133,29 @@ export class OAuthClient implements Serializable {
   get scopes(): readonly string[] {
     return this._scopes;
   }
+  get branding(): ClientBranding {
+    return this._branding;
+  }
   get createdAt() {
     return this._createdAt;
+  }
+
+  withBranding(branding: ClientBranding): OAuthClient {
+    return new OAuthClient({ ...this.toProps(), branding });
+  }
+
+  private toProps(): OAuthClientProps {
+    return {
+      id: this._id,
+      clientId: this._clientId,
+      clientSecretHash: this._clientSecretHash,
+      name: this._name,
+      redirectUris: this._redirectUris,
+      grantTypes: this._grantTypes,
+      scopes: this._scopes,
+      branding: this._branding,
+      createdAt: this._createdAt,
+    };
   }
 
   get isConfidential(): boolean {
@@ -164,6 +189,7 @@ export class OAuthClient implements Serializable {
       redirectUris: [...this._redirectUris],
       grantTypes: [...this._grantTypes],
       scopes: [...this._scopes],
+      branding: this._branding.toJSON(),
       createdAt: this._createdAt,
     };
   }

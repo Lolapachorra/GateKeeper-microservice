@@ -20,6 +20,7 @@
     "typeorm:migration:run": "node --env-file-if-exists=.env node_modules/typeorm/cli.js migration:run -d dist/infra/database/typeorm/gatekepper/connection.js",
     "typeorm:migration:revert": "node --env-file-if-exists=.env node_modules/typeorm/cli.js migration:revert -d dist/infra/database/typeorm/gatekepper/connection.js",
     "oauth:create-client": "node --env-file-if-exists=.env dist/scripts/create-oauth-client.js",
+    "oauth:set-branding": "node --env-file-if-exists=.env dist/scripts/set-oauth-client-branding.js",
     "seed:dev": "node --env-file-if-exists=.env dist/scripts/seed-dev.js",
     "test": "vitest run --project unit",
     "test:watch": "vitest",

@@ -23,6 +23,15 @@ export class OAuthClientTypeormEntity {
   @Column({ type: 'text', array: true })
   scopes!: string[];
 
+  @Column({ name: 'logo_url', type: 'varchar', length: 2048, nullable: true })
+  logoUrl!: string | null;
+
+  @Column({ name: 'primary_color', type: 'varchar', length: 7, nullable: true })
+  primaryColor!: string | null;
+
+  @Column({ name: 'background_color', type: 'varchar', length: 7, nullable: true })
+  backgroundColor!: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

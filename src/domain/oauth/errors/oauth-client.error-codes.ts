@@ -9,6 +9,8 @@ export const OAuthClientErrorCode = {
   NAME_REQUIRED: code('name_required'),
   NAME_TOO_LONG: code('name_too_long'),
   INVALID_REDIRECT_URI: code('invalid_redirect_uri'),
+  INVALID_COLOR: code('invalid_color'),
+  INVALID_LOGO_URL: code('invalid_logo_url'),
 
   GRANT_TYPE_REQUIRED: code('grant_type_required'),
   REDIRECT_URI_REQUIRED: code('redirect_uri_required'),

@@ -1,3 +1,5 @@
+export * from './auth-form.dto.js';
+export * from './authorize-params.dto.js';
 export * from './authorize-request.dto.js';
 export * from './authorize-response.dto.js';
 export * from './introspection-response.dto.js';

@@ -29,6 +29,10 @@ export abstract class AppError extends Error {
     return this.previousError;
   }
 
+  public getErrorCode(): ErrorCode | null {
+    return this.errorCode;
+  }
+
   public getShouldPrintInConsole(): boolean {
     return this.shouldPrintInConsole;
   }

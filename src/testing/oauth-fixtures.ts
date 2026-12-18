@@ -41,6 +41,9 @@ export class InMemoryClientRepository implements OAuthClientRepository {
   async save(client: OAuthClient) {
     this.clients.set(client.clientId, client);
   }
+  async updateBranding(client: OAuthClient) {
+    if (this.clients.has(client.clientId)) this.clients.set(client.clientId, client);
+  }
 }
 
 export class InMemoryAuthorizationCodeRepository implements AuthorizationCodeRepository {

@@ -7,6 +7,8 @@
  *
  *   yarn oauth:create-client --name "Orders service" \
  *     --grant client_credentials --scope orders:read --scope orders:write
+ *
+ * Login page look (optional): --logo-url, --primary-color, --background-color.
  */
 import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
@@ -14,6 +16,7 @@ import 'reflect-metadata';
 import { OAuthClient } from '../domain/oauth/entities/oauth-client.entity.js';
 import { isSupportedGrantType, SUPPORTED_GRANT_TYPES } from '../domain/oauth/enums/grant-type.js';
 import { ScopeHelper } from '../domain/oauth/helpers/scope.helper.js';
+import { ClientBranding } from '../domain/oauth/value-objects/client-branding.vo.js';
 import { AppError } from '../domain/shared/errors/app.error.js';
 import { GatekeeperDataSource } from '../infra/database/typeorm/gatekepper/connection.js';
 import { TypeormOAuthClientRepository } from '../infra/database/typeorm/gatekepper/repositories/typeorm-oauth-client.repository.js';
@@ -35,6 +38,9 @@ const { values } = parseArgs({
     grant: { type: 'string', multiple: true, default: [] },
     scope: { type: 'string', multiple: true, default: [] },
     public: { type: 'boolean', default: false },
+    'logo-url': { type: 'string' },
+    'primary-color': { type: 'string' },
+    'background-color': { type: 'string' },
   },
 });
 
@@ -57,6 +63,11 @@ try {
     redirectUris: values['redirect-uri'],
     grantTypes,
     scopes: ScopeHelper.parseScope(values.scope.join(' ')),
+    branding: ClientBranding.create({
+      logoUrl: values['logo-url'] ?? null,
+      primaryColor: values['primary-color'] ?? null,
+      backgroundColor: values['background-color'] ?? null,
+    }),
   });
 } catch (error) {
   if (error instanceof AppError) fail(error.message);
